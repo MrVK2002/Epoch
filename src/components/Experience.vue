@@ -8,23 +8,23 @@
 /** 工作经历数据 */
 const experiences = [
   {
-    company: 'Cactus Plant',
-    role: 'Full-stack developer',
+    company: 'NovaTech Labs',
+    role: 'Senior Full-stack Engineer',
     period: '2024 - Present',
   },
   {
-    company: 'Happy Stats',
-    role: 'Full-stack developer',
+    company: 'CloudForge',
+    role: 'Backend Engineer',
     period: '2023 - 2024',
   },
   {
-    company: 'JustOS',
-    role: 'Frontend developer',
+    company: 'PixelCraft Studio',
+    role: 'Frontend Developer',
     period: '2021 - 2023',
   },
   {
-    company: 'Freelance',
-    role: 'Frontend developer',
+    company: 'Independent Developer',
+    role: 'Web Developer',
     period: '2019 - 2021',
   },
 ]
@@ -101,22 +101,45 @@ const skills = [
   gap: var(--space-xl);
 }
 
+.experience__item {
+  /* 缩进位移动画：先快后慢的减速曲线，避免回弹 */
+  transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* 悬停公司名称时，整段工作经历向右缩进 */
+.experience__item:has(.experience__company:hover) {
+  transform: translateX(10px);
+}
+
 .experience__company {
   font-size: 1.15rem;
   font-weight: 600;
   color: var(--color-text-primary);
   margin-bottom: 4px;
+  cursor: pointer;
 }
 
 .experience__role {
   font-size: 1.15rem;
   color: #71717b;
   margin-bottom: 2px;
+  font-weight: 500;
+  opacity: 0.7;
+  transition: opacity var(--transition-base);
 }
 
 .experience__period {
   font-size: 1.15rem;
   color: #71717b;
+  font-weight: 500;
+  opacity: 0.7;
+  transition: opacity var(--transition-base);
+}
+
+/* 悬停公司名称时，职位与任职时间高亮显示 */
+.experience__item:has(.experience__company:hover) .experience__role,
+.experience__item:has(.experience__company:hover) .experience__period {
+  opacity: 1;
 }
 
 .experience__skills-title {
@@ -136,6 +159,7 @@ const skills = [
   font-size: 1.15rem;
   color: var(--color-text-secondary);
   line-height: 1.5;
+  font-weight: 500;
 }
 
 @media (max-width: 640px) {
