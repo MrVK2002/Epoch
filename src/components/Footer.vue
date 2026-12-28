@@ -5,22 +5,26 @@
   @Date : 2026-12-26
 -->
 <script setup>
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 
 /** 热力图列数（周数，52 周约为一年）与行数（一周 7 天） */
 const WEEKS = 52
 const DAYS = 7
 
-/** GitHub 贡献热力图官方色板：0=无贡献 -> 4=最多贡献 */
+/** GitHub 用户名与贡献数据接口（公开接口，已开启 CORS） */
+const GITHUB_USERNAME = 'MrVK2002'
+const CONTRIBUTIONS_API = `https://github-contributions-api.jogruber.de/v4/${GITHUB_USERNAME}?y=last`
+
+/** 贡献热力图色板：0=无贡献 -> 4=最多贡献 */
 const HEATMAP_COLORS = [
-  '#ebedf0', // 无贡献
-  '#9be9a8', // 1 级
-  '#40c463', // 2 级
-  '#30a14e', // 3 级
-  '#216e39', // 4 级
+  '#eff2f5', // 无贡献
+  '#aceebb', // 1 级
+  '#4ac26b', // 2 级
+  '#2da44e', // 3 级
+  '#116329', // 4 级
 ]
 
-/** 根据贡献等级换算贡献次数（与颜色深浅正相关） */
+/** 根据贡献等级换算贡献次数（仅用于模拟数据兜底） */
 const LEVEL_TO_COUNT = [0, 2, 5, 9, 14]
 
 /**
@@ -35,65 +39,135 @@ const mulberry32 = (seed) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296
 }
 
-/**
- * 根据位置与周活跃度计算贡献等级
- * 先按周生成活跃度基线，再叠加每日随机波动，模拟真实的贡献节律
- */
-const rand = mulberry32(20240101)
-
-/** 每一周的基础活跃度（0~1），决定这一周整体贡献的多少 */
-const weekActivity = Array.from({ length: WEEKS }, () => {
-  const base = rand()
-  // 约 35% 的周为低活跃、50% 中等、15% 高活跃
-  if (base < 0.35) return rand() * 0.3
-  if (base < 0.85) return 0.3 + rand() * 0.4
-  return 0.7 + rand() * 0.3
-})
-
-/** 计算某一天的贡献等级（0~4） */
-const getLevel = (week, day) => {
-  const activity = weekActivity[week]
-  // 每天在周活跃度基础上叠加随机波动
-  const value = activity * (0.5 + rand() * 0.7)
-  // 按概率映射到 0~4 级：活跃度越低越可能为 0，越高越可能为 4
-  if (value < 0.08) return 0
-  if (value < 0.35) return 1
-  if (value < 0.6) return 2
-  if (value < 0.82) return 3
-  return 4
-}
-
-/** 计算每个格子对应的日期（以今天为终点，向前推一年，按周日为一周起点对齐） */
-const getDate = (week, day) => {
-  const end = new Date()
-  // 对齐到本周的周日
-  const endDay = end.getDay()
-  const sunday = new Date(end)
-  sunday.setDate(end.getDate() - endDay)
-  // 起点：向前推 (WEEKS - 1) 周
-  const start = new Date(sunday)
-  start.setDate(sunday.getDate() - (WEEKS - 1) * 7)
-  const date = new Date(start)
-  date.setDate(start.getDate() + week * 7 + day)
+/** 将 Date 格式化为 YYYY-MM-DD（本地时区） */
+const formatDate = (date) => {
   const y = date.getFullYear()
   const m = String(date.getMonth() + 1).padStart(2, '0')
   const d = String(date.getDate()).padStart(2, '0')
   return `${y}-${m}-${d}`
 }
 
-/** 生成热力图数据：列方向为周，行方向为星期 */
-const cells = Array.from({ length: WEEKS }, (_, week) =>
-  Array.from({ length: DAYS }, (_, day) => {
-    const level = getLevel(week, day)
-    return {
-      week,
-      day,
-      color: HEATMAP_COLORS[level],
-      count: LEVEL_TO_COUNT[level],
-      date: getDate(week, day),
-    }
+/**
+ * 生成模拟热力图数据（GitHub 贡献接口不可用时的兜底）
+ * 先按周生成活跃度基线，再叠加每日随机波动，模拟真实的贡献节律
+ */
+const createMockWeeks = () => {
+  const rand = mulberry32(20240101)
+
+  /** 每一周的基础活跃度（0~1），决定这一周整体贡献的多少 */
+  const weekActivity = Array.from({ length: WEEKS }, () => {
+    const base = rand()
+    // 约 35% 的周为低活跃、50% 中等、15% 高活跃
+    if (base < 0.35) return rand() * 0.3
+    if (base < 0.85) return 0.3 + rand() * 0.4
+    return 0.7 + rand() * 0.3
   })
-)
+
+  /** 计算某一天的贡献等级（0~4） */
+  const getLevel = (week, day) => {
+    const activity = weekActivity[week]
+    // 每天在周活跃度基础上叠加随机波动
+    const value = activity * (0.5 + rand() * 0.7)
+    // 按概率映射到 0~4 级：活跃度越低越可能为 0，越高越可能为 4
+    if (value < 0.08) return 0
+    if (value < 0.35) return 1
+    if (value < 0.6) return 2
+    if (value < 0.82) return 3
+    return 4
+  }
+
+  /** 计算每个格子对应的日期（以今天为终点，向前推一年，按周日为一周起点对齐） */
+  const getDate = (week, day) => {
+    const end = new Date()
+    // 对齐到本周的周日
+    const sunday = new Date(end)
+    sunday.setDate(end.getDate() - end.getDay())
+    // 起点：向前推 (WEEKS - 1) 周
+    const start = new Date(sunday)
+    start.setDate(sunday.getDate() - (WEEKS - 1) * 7)
+    const date = new Date(start)
+    date.setDate(start.getDate() + week * 7 + day)
+    return formatDate(date)
+  }
+
+  return Array.from({ length: WEEKS }, (_, week) =>
+    Array.from({ length: DAYS }, (_, day) => {
+      const level = getLevel(week, day)
+      return {
+        week,
+        day,
+        color: HEATMAP_COLORS[level],
+        count: LEVEL_TO_COUNT[level],
+        date: getDate(week, day),
+      }
+    })
+  )
+}
+
+/**
+ * 将接口返回的每日贡献按周（周日起始）整理成列结构
+ * 缺失日期按 0 贡献补齐，保证每列最多 7 天
+ */
+const groupByWeek = (contributions) => {
+  if (!contributions.length) return []
+
+  /** date -> 当日贡献数据 */
+  const contributionMap = new Map(contributions.map((item) => [item.date, item]))
+  const firstDate = new Date(`${contributions[0].date}T00:00:00`)
+  const lastDate = new Date(`${contributions[contributions.length - 1].date}T00:00:00`)
+  // 起点对齐到首周周日
+  const cursor = new Date(firstDate)
+  cursor.setDate(firstDate.getDate() - firstDate.getDay())
+
+  const weeks = []
+  let currentWeek = []
+
+  while (cursor <= lastDate) {
+    const date = formatDate(cursor)
+    const item = contributionMap.get(date)
+    const level = item ? item.level : 0
+    currentWeek.push({
+      week: weeks.length,
+      day: currentWeek.length,
+      color: HEATMAP_COLORS[level] || HEATMAP_COLORS[0],
+      count: item ? item.count : 0,
+      date,
+    })
+
+    if (currentWeek.length === DAYS) {
+      weeks.push(currentWeek)
+      currentWeek = []
+    }
+
+    cursor.setDate(cursor.getDate() + 1)
+  }
+
+  // 末尾不足一周的列也保留
+  if (currentWeek.length) weeks.push(currentWeek)
+  return weeks
+}
+
+/** 热力图数据：列方向为周，行方向为星期 */
+const cells = ref([])
+
+/** 从 GitHub 读取近一年贡献数据，失败时回退到模拟数据 */
+const loadContributions = async () => {
+  try {
+    const response = await fetch(CONTRIBUTIONS_API)
+    if (!response.ok) throw new Error(`GitHub 贡献接口请求失败：${response.status}`)
+    const data = await response.json()
+    const weeks = groupByWeek(data.contributions || [])
+    if (weeks.length) {
+      cells.value = weeks
+      return
+    }
+  } catch (error) {
+    console.warn('读取 GitHub 贡献数据失败，已回退到模拟数据', error)
+  }
+  cells.value = createMockWeeks()
+}
+
+onMounted(loadContributions)
 
 /** 当前悬浮的格子信息，用于气泡定位 */
 const hovered = ref(null)

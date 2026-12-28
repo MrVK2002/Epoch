@@ -118,6 +118,7 @@ const paragraphs = [
 }
 
 .about__paragraph {
+  font-weight: 500;
   font-size: 1.15rem;
   line-height: 1.7;
   color: var(--color-text-secondary);
