@@ -5,6 +5,8 @@
   @Date : 2026-12-26
 -->
 <script setup>
+import { ref } from 'vue'
+
 // 各技术栈官方图标（devicon / 官方站点矢量图）
 import javaIcon from '../assets/tech/java.svg'
 import springIcon from '../assets/tech/spring.svg'
@@ -38,6 +40,24 @@ const stackItems = [
   { name: 'Linux', icon: linuxIcon },
   { name: 'Git', icon: gitIcon },
 ]
+
+/** 当前悬浮的技术栈信息，用于气泡定位 */
+const hovered = ref(null)
+
+/** 鼠标进入方块时记录名称与位置 */
+const onItemEnter = (item, event) => {
+  const target = event.currentTarget
+  hovered.value = {
+    name: item.name,
+    left: target.offsetLeft + target.offsetWidth / 2,
+    top: target.offsetTop,
+  }
+}
+
+/** 鼠标离开方块时隐藏气泡 */
+const onItemLeave = () => {
+  hovered.value = null
+}
 </script>
 
 <template>
@@ -50,8 +70,9 @@ const stackItems = [
           v-for="item in stackItems"
           :key="item.name"
           class="stack-item"
-          :title="item.name"
           :aria-label="item.name"
+          @mouseenter="onItemEnter(item, $event)"
+          @mouseleave="onItemLeave"
         >
           <img
             :src="item.icon"
@@ -59,6 +80,16 @@ const stackItems = [
             class="stack-item__icon"
             loading="lazy"
           />
+        </div>
+
+        <!-- 悬浮气泡：显示技术栈名称 -->
+        <div
+          v-if="hovered"
+          class="stack__tooltip"
+          :style="{ left: hovered.left + 'px', top: hovered.top + 'px' }"
+        >
+          <span class="stack__tooltip-text">{{ hovered.name }}</span>
+          <span class="stack__tooltip-arrow" />
         </div>
       </div>
     </div>
@@ -71,6 +102,7 @@ const stackItems = [
 }
 
 .stack-list {
+  position: relative;
   margin-top: var(--space-2xl);
   display: flex;
   flex-wrap: wrap;
@@ -109,5 +141,52 @@ const stackItems = [
 .stack-item:hover .stack-item__icon {
   filter: grayscale(0) opacity(1);
   transform: scale(1.15);
+}
+
+/* 悬浮气泡 */
+.stack__tooltip {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 10px));
+  z-index: 10;
+  pointer-events: none;
+  /* 出现动画：淡入 + 上移 */
+  animation: tooltip-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.stack__tooltip-text {
+  display: inline-block;
+  padding: 6px 12px;
+  background: #161b22;
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+/* 气泡下方的小三角，指向悬浮的方块 */
+.stack__tooltip-arrow {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 5px solid #161b22;
+}
+
+/* 气泡出现动画 */
+@keyframes tooltip-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-100% - 4px));
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, calc(-100% - 10px));
+  }
 }
 </style>
