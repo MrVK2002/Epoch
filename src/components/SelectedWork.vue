@@ -5,26 +5,11 @@
   @Date : 2026-12-26
 -->
 <script setup>
-/** 图片生成基础地址 */
-const imageBase = 'https://coresg-normal.trae.ai/api/ide/v1/text_to_image'
-
-/** Echo UI v3 封面：黑白艺术人像 */
-const echoImage =
-  imageBase +
-  '?prompt=' +
-  encodeURIComponent(
-    'black and white artistic photograph of a person dancing, motion blur, minimalist, high contrast, studio lighting, grainy film aesthetic'
-  ) +
-  '&image_size=landscape_4_3'
-
-/** Cactus Plant 封面：抽象故障艺术 */
-const cactusImage =
-  imageBase +
-  '?prompt=' +
-  encodeURIComponent(
-    'abstract digital art with glitch effect, blue and gray tones, minimalist tech aesthetic, horizontal lines distortion, soft focus'
-  ) +
-  '&image_size=landscape_4_3'
+/** 作品封面（本地图片） */
+import project01Cover from '../assets/works/project-01-cover.png'
+import project02Cover from '../assets/works/project-02-cover.png'
+import project03Cover from '../assets/works/project-03-cover.png'
+import project04Cover from '../assets/works/project-04-cover.png'
 
 /** 作品数据配置 */
 const works = [
@@ -33,26 +18,28 @@ const works = [
     title: 'Echo UI v3',
     subtitle: 'Component library & design system',
     coverType: 'image',
-    cover: echoImage,
+    cover: project01Cover,
   },
   {
     id: 'justos',
     title: 'JustOS',
     subtitle: 'Productivity OS for Creators',
-    coverType: 'flower',
+    coverType: 'image',
+    cover: project02Cover,
   },
   {
     id: 'happy-stats',
     title: 'Happy Stats',
     subtitle: 'Lightweight analytics dashboard',
-    coverType: 'dashboard',
+    coverType: 'image',
+    cover: project03Cover,
   },
   {
     id: 'cactus-plant',
     title: 'Cactus Plant',
     subtitle: 'Realtime collaboration framework',
     coverType: 'image',
-    cover: cactusImage,
+    cover: project04Cover,
   },
 ]
 </script>
