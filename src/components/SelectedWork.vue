@@ -5,6 +5,9 @@
   @Date : 2026-12-26
 -->
 <script setup>
+import { MorphIcon } from 'morphicons/vue'
+import { arrowRightIcon } from '../icons'
+
 /** 作品封面（本地图片） */
 import project01Cover from '../assets/works/project-01-cover.png'
 import project02Cover from '../assets/works/project-02-cover.png'
@@ -52,9 +55,7 @@ const works = [
         <h2 class="section__title">Selected work</h2>
         <a href="#" class="section__link">
           View all
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M5 12h14M12 5l7 7-7 7" />
-          </svg>
+          <MorphIcon :icon="arrowRightIcon" :size="14" :stroke-width="2" />
         </a>
       </div>
 
