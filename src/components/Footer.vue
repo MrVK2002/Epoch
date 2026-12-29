@@ -150,10 +150,12 @@ const groupByWeek = (contributions) => {
 /** 热力图数据：列方向为周，行方向为星期 */
 const cells = ref([])
 
-/** 从 GitHub 读取近一年贡献数据，失败时回退到模拟数据 */
+/** 从 GitHub 读取近一年贡献数据（绕过边缘缓存以保证当日数据实时），失败时回退到模拟数据 */
 const loadContributions = async () => {
   try {
-    const response = await fetch(CONTRIBUTIONS_API)
+    // 接口存在 CDN 边缘缓存（响应头 x-cache: HIT），附加时间戳参数 + no-store 确保拿到最新贡献
+    const requestUrl = `${CONTRIBUTIONS_API}&_t=${Date.now()}`
+    const response = await fetch(requestUrl, { cache: 'no-store' })
     if (!response.ok) throw new Error(`GitHub 贡献接口请求失败：${response.status}`)
     const data = await response.json()
     const weeks = groupByWeek(data.contributions || [])
