@@ -17,6 +17,9 @@
 
 /* ============================ 设计令牌 ============================ */
 :root {
+  /* 主题模式（影响滚动条与表单控件） */
+  color-scheme: light;
+
   /* 颜色系统 */
   --color-bg: #ffffff;
   --color-surface: #ffffff;
@@ -28,6 +31,24 @@
   --color-border-strong: #e0e0e0;
   --color-accent: #10b981;
   --color-accent-dark: #059669;
+
+  /* 毛玻璃层 */
+  --color-navbar-bg: rgba(255, 255, 255, 0.8);
+  --gradient-bottom-blur: linear-gradient(to top, rgba(255, 255, 255, 0.6), transparent);
+  --gradient-top-blur: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(255, 255, 255, 0.8) 14%,
+    rgba(255, 255, 255, 0.4) 55%,
+    transparent 100%
+  );
+
+  /* 热力图空贡献格子颜色 */
+  --color-heatmap-empty: #eff2f5;
+
+  /* 悬浮气泡框颜色 */
+  --color-tooltip-bg: #161b22;
+  --color-tooltip-text: #ffffff;
 
   /* 圆角 */
   --radius-sm: 8px;
@@ -65,6 +86,44 @@
   --transition-base: 250ms ease;
 }
 
+/* 深色主题：通过根元素 data-theme="dark" 切换 */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* 颜色系统 */
+  --color-bg: #0a0a0a;
+  --color-surface: #101012;
+  --color-surface-muted: #1a1a1c;
+  --color-text-primary: #fafafa;
+  --color-text-secondary: #a1a1aa;
+  --color-text-tertiary: #8a8a93;
+  --color-border: #26262a;
+  --color-border-strong: #3a3a40;
+
+  /* 毛玻璃层 */
+  --color-navbar-bg: rgba(10, 10, 10, 0.8);
+  --gradient-bottom-blur: linear-gradient(to top, rgba(10, 10, 10, 0.6), transparent);
+  --gradient-top-blur: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(10, 10, 10, 0.8) 14%,
+    rgba(10, 10, 10, 0.4) 55%,
+    transparent 100%
+  );
+
+  /* 热力图空贡献格子颜色 */
+  --color-heatmap-empty: #21262d;
+
+  /* 悬浮气泡框颜色：深色主题下反转为浅底深字 */
+  --color-tooltip-bg: #fafafa;
+  --color-tooltip-text: #0a0a0a;
+
+  /* 阴影 */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
 /* ============================ 基础重置 ============================ */
 *,
 *::before,
@@ -85,6 +144,8 @@ body {
   line-height: 1.6;
   color: var(--color-text-secondary);
   background-color: var(--color-bg);
+  /* 主题切换时背景与文字平滑过渡 */
+  transition: background-color var(--transition-base), color var(--transition-base);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;

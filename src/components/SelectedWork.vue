@@ -163,7 +163,7 @@ const works = [
   background: var(--color-surface-muted);
   position: relative;
   border-radius: var(--radius-xl);
-  border: 1.5px solid oklch(91.8% 0 0);
+  border: 1.5px solid var(--color-border);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
   transition: transform var(--transition-base);
 }

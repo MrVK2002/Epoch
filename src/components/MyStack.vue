@@ -126,7 +126,7 @@ const onItemLeave = () => {
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-xl);
-  background: #f4f4f4;
+  background: var(--color-surface-muted);
 }
 
 .stack-item__icon {
@@ -156,8 +156,8 @@ const onItemLeave = () => {
 .stack__tooltip-text {
   display: inline-block;
   padding: 6px 12px;
-  background: #161b22;
-  color: #fff;
+  background: var(--color-tooltip-bg);
+  color: var(--color-tooltip-text);
   font-size: 0.8125rem;
   font-weight: 500;
   white-space: nowrap;
@@ -175,7 +175,7 @@ const onItemLeave = () => {
   height: 0;
   border-left: 5px solid transparent;
   border-right: 5px solid transparent;
-  border-top: 5px solid #161b22;
+  border-top: 5px solid var(--color-tooltip-bg);
 }
 
 /* 气泡出现动画 */

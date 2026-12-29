@@ -5,19 +5,32 @@
   @Date : 2026-12-26
 -->
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { MorphIcon } from 'morphicons/vue'
 import { aboutIcon, archiveIcon, githubIcon, homeIcon, moonIcon, sunIcon } from '../icons'
 
 /** 导航项配置 */
 const navItems = [
-	{ id: 'home', label: '首页', icon: homeIcon },
-	{ id: 'work', label: '作品', icon: archiveIcon },
-	{ id: 'about', label: '关于', icon: aboutIcon },
+	{ id: 'home', label: 'Home', icon: homeIcon },
+	{ id: 'project', label: 'Project', icon: archiveIcon },
+	{ id: 'about', label: 'About', icon: aboutIcon },
 ]
 
-/** 主题状态：点击主题按钮切换，太阳与月亮图标相互变形 */
-const isDark = ref(false)
+/** 本地存储中主题的键名 */
+const THEME_STORAGE_KEY = 'epoch-theme'
+
+/** 主题状态：点击主题按钮在浅色 / 深色模式间切换，太阳与月亮图标同步变形 */
+const isDark = ref(localStorage.getItem(THEME_STORAGE_KEY) === 'dark')
+
+/** 主题变化时同步根元素 data-theme 属性并持久化到本地存储 */
+watch(
+	isDark,
+	(dark) => {
+		document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+		localStorage.setItem(THEME_STORAGE_KEY, dark ? 'dark' : 'light')
+	},
+	{ immediate: true }
+)
 
 /** GitHub 主页地址 */
 const GITHUB_HOME = 'https://github.com/MrVK2002'
@@ -119,7 +132,7 @@ const onTipLeave = () => {
 	position: sticky;
 	top: 0;
 	z-index: 100;
-	background: rgba(255, 255, 255, 0.8);
+	background: var(--color-navbar-bg);
 	backdrop-filter: saturate(180%) blur(12px);
 	-webkit-backdrop-filter: saturate(180%) blur(12px);
 }
@@ -200,8 +213,8 @@ const onTipLeave = () => {
 .navbar__tooltip-text {
 	display: inline-block;
 	padding: 6px 12px;
-	background: #161b22;
-	color: #fff;
+	background: var(--color-tooltip-bg);
+	color: var(--color-tooltip-text);
 	font-size: 0.8125rem;
 	font-weight: 500;
 	white-space: nowrap;
@@ -219,7 +232,7 @@ const onTipLeave = () => {
 	height: 0;
 	border-left: 5px solid transparent;
 	border-right: 5px solid transparent;
-	border-bottom: 5px solid #161b22;
+	border-bottom: 5px solid var(--color-tooltip-bg);
 }
 
 /* 气泡出现动画 */

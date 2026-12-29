@@ -15,9 +15,9 @@ const DAYS = 7
 const GITHUB_USERNAME = 'MrVK2002'
 const CONTRIBUTIONS_API = `https://github-contributions-api.jogruber.de/v4/${GITHUB_USERNAME}?y=last`
 
-/** 贡献热力图色板：0=无贡献 -> 4=最多贡献 */
+/** 贡献热力图色板：0=无贡献 -> 4=最多贡献（无贡献色随主题切换） */
 const HEATMAP_COLORS = [
-  '#eff2f5', // 无贡献
+  'var(--color-heatmap-empty)', // 无贡献
   '#aceebb', // 1 级
   '#4ac26b', // 2 级
   '#2da44e', // 3 级
@@ -279,8 +279,8 @@ const onCellLeave = () => {
 .footer__tooltip-text {
   display: inline-block;
   padding: 6px 12px;
-  background: #161b22;
-  color: #fff;
+  background: var(--color-tooltip-bg);
+  color: var(--color-tooltip-text);
   font-size: 0.8125rem;
   font-weight: 500;
   white-space: nowrap;
@@ -298,7 +298,7 @@ const onCellLeave = () => {
   height: 0;
   border-left: 5px solid transparent;
   border-right: 5px solid transparent;
-  border-top: 5px solid #161b22;
+  border-top: 5px solid var(--color-tooltip-bg);
 }
 
 /* 气泡出现动画 */

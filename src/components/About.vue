@@ -173,9 +173,9 @@ const paragraphs = [
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fff;
+  background: var(--color-surface);
   border-radius: var(--radius-full);
-  border: 1px solid #e4e4e4;
+  border: 1px solid var(--color-border);
   font-size: 2rem;
   box-shadow: var(--shadow-md);
   /* 角标水平滑动过渡：先快后慢，接近目标角落时减速缓慢停住 */

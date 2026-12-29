@@ -53,7 +53,7 @@ main {
   height: 96px;
   z-index: 90;
   pointer-events: none;
-  background: linear-gradient(to top, rgba(255, 255, 255, 0.6), transparent);
+  background: var(--gradient-bottom-blur);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 100%);
@@ -69,14 +69,8 @@ main {
   height: 84px;
   z-index: 90;
   pointer-events: none;
-  /* 前 12px 透明（在导航栏内），然后从 0.8 白渐隐到透明，与导航栏背景衔接 */
-  background: linear-gradient(
-    to bottom,
-    transparent 0%,
-    rgba(255, 255, 255, 0.8) 14%,
-    rgba(255, 255, 255, 0.4) 55%,
-    transparent 100%
-  );
+  /* 前 12px 透明（在导航栏内），然后从半透明主题色渐隐到透明，与导航栏背景衔接 */
+  background: var(--gradient-top-blur);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   /* blur 在导航栏底部 12px 内从 0 渐增到 12px，然后向下渐隐 */

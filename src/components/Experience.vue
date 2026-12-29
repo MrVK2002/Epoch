@@ -121,7 +121,7 @@ const skills = [
 
 .experience__role {
   font-size: 1.15rem;
-  color: #71717b;
+  color: var(--color-text-tertiary);
   margin-bottom: 2px;
   font-weight: 500;
   opacity: 0.7;
@@ -130,7 +130,7 @@ const skills = [
 
 .experience__period {
   font-size: 1.15rem;
-  color: #71717b;
+  color: var(--color-text-tertiary);
   font-weight: 500;
   opacity: 0.7;
   transition: opacity var(--transition-base);
