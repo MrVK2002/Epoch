@@ -15,6 +15,10 @@ const DAYS = 7
 const GITHUB_USERNAME = 'MrVK2002'
 const CONTRIBUTIONS_API = `https://github-contributions-api.jogruber.de/v4/${GITHUB_USERNAME}?y=last`
 
+/** 用户仓库列表接口与仓库提交接口（用于实时统计当日提交，弥补 GitHub 贡献统计的延迟） */
+const REPOS_API = `https://api.github.com/users/${GITHUB_USERNAME}/repos?per_page=100&type=owner`
+const REPO_COMMITS_API = 'https://api.github.com/repos'
+
 /** 贡献热力图色板：0=无贡献 -> 4=最多贡献（无贡献色随主题切换） */
 const HEATMAP_COLORS = [
   'var(--color-heatmap-empty)', // 无贡献
@@ -169,7 +173,68 @@ const loadContributions = async () => {
   cells.value = createMockWeeks()
 }
 
-onMounted(loadContributions)
+/** 计算全年单日最大贡献数，用于换算贡献等级 */
+const getMaxCount = (weeks) =>
+  weeks.reduce(
+    (max, week) => Math.max(max, ...week.map((cell) => cell.count)),
+    0
+  )
+
+/** 根据贡献数与全年最大值换算贡献等级（与 GitHub 的分档规则一致） */
+const calcLevel = (count, maxCount) => {
+  if (!count || !maxCount) return 0
+  return Math.min(4, Math.ceil((count / maxCount) * 4))
+}
+
+/** 查询单个仓库当天由当前用户提交的次数 */
+const fetchRepoTodayCommits = async (fullName, sinceIso) => {
+  const url =
+    `${REPO_COMMITS_API}/${fullName}/commits` +
+    `?author=${GITHUB_USERNAME}&since=${encodeURIComponent(sinceIso)}&per_page=100`
+  const response = await fetch(url, { cache: 'no-store' })
+  if (!response.ok) return 0
+  const commits = await response.json()
+  return Array.isArray(commits) ? commits.length : 0
+}
+
+/** 实时统计当天在默认分支上的提交总数（GitHub 贡献统计存在延迟，用提交接口实时补齐） */
+const fetchTodayCommitCount = async (sinceIso) => {
+  const response = await fetch(REPOS_API, { cache: 'no-store' })
+  if (!response.ok) throw new Error(`GitHub 仓库接口请求失败：${response.status}`)
+  const repos = await response.json()
+  // 仅统计自己的非 fork 仓库，与 GitHub 贡献统计口径保持一致
+  const ownedRepos = repos.filter((repo) => !repo.fork)
+  const counts = await Promise.all(
+    ownedRepos.map((repo) => fetchRepoTodayCommits(repo.full_name, sinceIso))
+  )
+  return counts.reduce((sum, count) => sum + count, 0)
+}
+
+/** 用实时提交数校正热力图当天的格子（仅在高于接口返回值时覆盖） */
+const patchTodayCount = async () => {
+  const today = new Date()
+  const todayKey = formatDate(today)
+  const todayStart = new Date(today)
+  todayStart.setHours(0, 0, 0, 0)
+
+  try {
+    const realCount = await fetchTodayCommitCount(todayStart.toISOString())
+    const weeks = cells.value
+    const target = weeks.flat().find((cell) => cell.date === todayKey)
+    // 接口数据已是最新时无需覆盖
+    if (!target || realCount <= target.count) return
+    const maxCount = Math.max(getMaxCount(weeks), realCount)
+    target.count = realCount
+    target.color = HEATMAP_COLORS[calcLevel(realCount, maxCount)]
+  } catch (error) {
+    console.warn('实时校正当日贡献数失败，沿用 GitHub 统计结果', error)
+  }
+}
+
+onMounted(async () => {
+  await loadContributions()
+  await patchTodayCount()
+})
 
 /** 当前悬浮的格子信息，用于气泡定位 */
 const hovered = ref(null)
