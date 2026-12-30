@@ -5,6 +5,7 @@
   @Date : 2026-12-26
 -->
 <script setup>
+import { computed } from 'vue'
 import { MorphIcon } from 'morphicons/vue'
 import { arrowRightIcon } from '../icons'
 
@@ -45,16 +46,39 @@ const works = [
     cover: project04Cover,
   },
 ]
+
+/** 组件属性：允许外部（如 About 页）自定义标题、作品列表与锚点 */
+const props = defineProps({
+  title: {
+    type: String,
+    default: 'Selected work',
+  },
+  linkText: {
+    type: String,
+    default: 'View all',
+  },
+  items: {
+    type: Array,
+    default: null,
+  },
+  sectionId: {
+    type: String,
+    default: 'work',
+  },
+})
+
+/** 实际渲染的作品列表：不传 items 时使用首页默认的 4 个作品 */
+const shownWorks = computed(() => props.items || works)
 </script>
 
 <template>
-  <section class="section" id="work">
+  <section class="section" :id="props.sectionId || undefined">
     <div class="container">
       <!-- 区块标题 -->
       <div class="section__header">
-        <h2 class="section__title">Selected work</h2>
+        <h2 class="section__title">{{ props.title }}</h2>
         <a href="#" class="section__link">
-          View all
+          {{ props.linkText }}
           <MorphIcon :icon="arrowRightIcon" :size="14" :stroke-width="2" />
         </a>
       </div>
@@ -62,7 +86,7 @@ const works = [
       <!-- 作品网格 -->
       <div class="work-grid">
         <a
-          v-for="work in works"
+          v-for="work in shownWorks"
           :key="work.id"
           href="#"
           class="work-card"

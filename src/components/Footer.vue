@@ -151,8 +151,8 @@ const groupByWeek = (contributions) => {
   return weeks
 }
 
-/** 热力图数据：列方向为周，行方向为星期 */
-const cells = ref([])
+/** 热力图数据：列方向为周，行方向为星期；先渲染模拟数据，接口返回后再替换为真实数据 */
+const cells = ref(createMockWeeks())
 
 /** 从 GitHub 读取近一年贡献数据（绕过边缘缓存以保证当日数据实时），失败时回退到模拟数据 */
 const loadContributions = async () => {
@@ -168,9 +168,9 @@ const loadContributions = async () => {
       return
     }
   } catch (error) {
+    // 接口不可用时保留默认渲染的模拟数据
     console.warn('读取 GitHub 贡献数据失败，已回退到模拟数据', error)
   }
-  cells.value = createMockWeeks()
 }
 
 /** 计算全年单日最大贡献数，用于换算贡献等级 */
@@ -288,11 +288,13 @@ const onCellLeave = () => {
       </div>
     </div>
 
-    <!-- 版权信息 -->
+    <!-- 底部信息：默认展示版权，可通过插槽替换（如 About 页展示邮箱） -->
     <div class="container footer__meta">
-      <p class="footer__copyright">
-        © 2026 Leo. Built with Vue & Vite.
-      </p>
+      <slot>
+        <p class="footer__copyright">
+          © 2026 Leo. Built with Vue & Vite.
+        </p>
+      </slot>
     </div>
   </footer>
 </template>

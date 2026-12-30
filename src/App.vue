@@ -12,19 +12,28 @@ import MyStack from './components/MyStack.vue'
 import About from './components/About.vue'
 import Experience from './components/Experience.vue'
 import Footer from './components/Footer.vue'
+import AboutPage from './pages/AboutPage.vue'
+import { route } from './router'
 </script>
 
 <template>
   <div class="app">
     <Navbar />
-    <main>
-      <Hero />
-      <SelectedWork />
-      <MyStack />
-      <About />
-      <Experience />
-    </main>
-    <Footer />
+
+    <!-- 首页 -->
+    <template v-if="route === 'home'">
+      <main>
+        <Hero />
+        <SelectedWork />
+        <MyStack />
+        <About />
+        <Experience />
+      </main>
+      <Footer />
+    </template>
+
+    <!-- About 专用页面 -->
+    <AboutPage v-else />
 
     <!-- 底部高斯模糊层：固定在视口底部，向上渐隐 -->
     <div class="app__bottom-blur" aria-hidden="true"></div>

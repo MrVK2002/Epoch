@@ -5,7 +5,7 @@
   @Date : 2026-12-26
 -->
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 // 各技术栈官方图标（devicon / 官方站点矢量图）
 import javaIcon from '../assets/tech/java.svg'
@@ -41,6 +41,17 @@ const stackItems = [
   { name: 'Git', icon: gitIcon },
 ]
 
+/** 组件属性：items 允许外部（如 About 页）传入自定义技术栈列表，不传时使用上面的默认列表 */
+const props = defineProps({
+  items: {
+    type: Array,
+    default: null,
+  },
+})
+
+/** 实际渲染的技术栈列表 */
+const shownItems = computed(() => props.items || stackItems)
+
 /** 当前悬浮的技术栈信息，用于气泡定位 */
 const hovered = ref(null)
 
@@ -67,7 +78,7 @@ const onItemLeave = () => {
 
       <div class="stack-list">
         <div
-          v-for="item in stackItems"
+          v-for="item in shownItems"
           :key="item.name"
           class="stack-item"
           :aria-label="item.name"

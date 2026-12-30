@@ -8,12 +8,13 @@
 import { onMounted, ref, watch } from 'vue'
 import { MorphIcon } from 'morphicons/vue'
 import { aboutIcon, archiveIcon, githubIcon, homeIcon, moonIcon, sunIcon } from '../icons'
+import { goAbout, goHome, goWork } from '../router'
 
-/** 导航项配置 */
+/** 导航项配置：点击后分别回到首页顶部、定位精选作品、跳转 About 页面 */
 const navItems = [
-	{ id: 'home', label: 'Home', icon: homeIcon },
-	{ id: 'project', label: 'Project', icon: archiveIcon },
-	{ id: 'about', label: 'About', icon: aboutIcon },
+	{ id: 'home', label: 'Home', icon: homeIcon, action: goHome },
+	{ id: 'project', label: 'Project', icon: archiveIcon, action: goWork },
+	{ id: 'about', label: 'About', icon: aboutIcon, action: goAbout },
 ]
 
 /** 本地存储中主题的键名 */
@@ -99,7 +100,7 @@ const onTipLeave = () => {
 			<!-- 左侧导航图标 -->
 			<nav class="navbar__nav" aria-label="主导航">
 				<button v-for="item in navItems" :key="item.id" class="navbar__icon-btn" :aria-label="item.label"
-					@mouseenter="onTipEnter(item.label, $event)" @mouseleave="onTipLeave">
+					@click="item.action" @mouseenter="onTipEnter(item.label, $event)" @mouseleave="onTipLeave">
 					<MorphIcon class="navbar__icon" :icon="item.icon" :size="22" :stroke-width="1.8" />
 				</button>
 			</nav>
