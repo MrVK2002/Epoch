@@ -7,39 +7,8 @@
 <script setup>
 import { computed, ref } from 'vue'
 
-// 各技术栈官方图标（devicon / 官方站点矢量图）
-import javaIcon from '../assets/tech/java.svg'
-import springIcon from '../assets/tech/spring.svg'
-import springbootIcon from '../assets/tech/springboot.svg'
-import scaIcon from '../assets/tech/sca.svg'
-import mavenIcon from '../assets/tech/maven.svg'
-import javascriptIcon from '../assets/tech/javascript.svg'
-import vueIcon from '../assets/tech/vue.svg'
-import mysqlIcon from '../assets/tech/mysql.svg'
-import redisIcon from '../assets/tech/redis.svg'
-import mongodbIcon from '../assets/tech/mongodb.svg'
-import dockerIcon from '../assets/tech/docker.svg'
-import nginxIcon from '../assets/tech/nginx.svg'
-import linuxIcon from '../assets/tech/linux.svg'
-import gitIcon from '../assets/tech/git.svg'
-
-/** 技术栈列表配置 */
-const stackItems = [
-  { name: 'Java', icon: javaIcon },
-  { name: 'Spring', icon: springIcon },
-  { name: 'Spring Boot', icon: springbootIcon },
-  { name: 'Spring Cloud Alibaba', icon: scaIcon },
-  { name: 'Maven', icon: mavenIcon },
-  { name: 'JavaScript', icon: javascriptIcon },
-  { name: 'Vue', icon: vueIcon },
-  { name: 'MySQL', icon: mysqlIcon },
-  { name: 'Redis', icon: redisIcon },
-  { name: 'MongoDB', icon: mongodbIcon },
-  { name: 'Docker', icon: dockerIcon },
-  { name: 'Nginx', icon: nginxIcon },
-  { name: 'Linux', icon: linuxIcon },
-  { name: 'Git', icon: gitIcon },
-]
+// 技术栈数据（JSON 格式，统一维护在 stack.js）
+import { stackItems } from '../stack.js'
 
 /** 组件属性：items 允许外部（如 About 页）传入自定义技术栈列表，不传时使用上面的默认列表 */
 const props = defineProps({
@@ -61,7 +30,8 @@ const onItemEnter = (item, event) => {
   hovered.value = {
     name: item.name,
     left: target.offsetLeft + target.offsetWidth / 2,
-    top: target.offsetTop,
+    // 取方块底部位置，让气泡显示在方块下方
+    top: target.offsetTop + target.offsetHeight,
   }
 }
 
@@ -154,13 +124,13 @@ const onItemLeave = () => {
   transform: scale(1.15);
 }
 
-/* 悬浮气泡 */
+/* 悬浮气泡：显示在方块下方 */
 .stack__tooltip {
   position: absolute;
-  transform: translate(-50%, calc(-100% - 10px));
+  transform: translate(-50%, 10px);
   z-index: 10;
   pointer-events: none;
-  /* 出现动画：淡入 + 上移 */
+  /* 出现动画：淡入 + 下移 */
   animation: tooltip-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
@@ -176,28 +146,28 @@ const onItemLeave = () => {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
 }
 
-/* 气泡下方的小三角，指向悬浮的方块 */
+/* 气泡上方的小三角，指向上方的方块 */
 .stack__tooltip-arrow {
   position: absolute;
   left: 50%;
-  top: 100%;
+  bottom: 100%;
   transform: translateX(-50%);
   width: 0;
   height: 0;
   border-left: 5px solid transparent;
   border-right: 5px solid transparent;
-  border-top: 5px solid var(--color-tooltip-bg);
+  border-bottom: 5px solid var(--color-tooltip-bg);
 }
 
 /* 气泡出现动画 */
 @keyframes tooltip-in {
   from {
     opacity: 0;
-    transform: translate(-50%, calc(-100% - 4px));
+    transform: translate(-50%, 4px);
   }
   to {
     opacity: 1;
-    transform: translate(-50%, calc(-100% - 10px));
+    transform: translate(-50%, 10px);
   }
 }
 </style>
