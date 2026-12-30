@@ -17,9 +17,9 @@ import justosCover from '../assets/works/project-02-cover.png'
 
 /** Story 段落文本 */
 const story = [
-  "I've been writing code for several years now, working across both frontend and backend. My focus is on creating products that balance clean design, solid architecture, and great user experience.",
-  "I care about clarity, simplicity, and craftsmanship — not just in code, but in how things feel to use. I like tools that are lightweight and flexible, and I believe that the best products are the ones that stay out of the user's way.",
-  "Hey — I'm Leo, a full-stack developer who loves turning ideas into real, working products. I enjoy the craft of building — the small details that make software feel thoughtful, fast, and alive.",
+  "I've been writing software across backend and frontend for several years, mainly with Java, Spring Boot, Spring Cloud Alibaba, Vue, and a pragmatic set of data and deployment tools like MySQL, Redis, MongoDB, Docker, and Linux.",
+  "I value clarity, simplicity, and restraint in engineering. I like lightweight, flexible tooling and architectures that stay out of the user's way — software that quietly handles complex work without feeling heavy.",
+  "I'm Leo, a full-stack developer focused on tooling and industrial IoT. I enjoy exploring new technologies and turning complicated business requirements into systems that are genuinely practical, reliable, and pleasant to use.",
 ]
 
 /** 喜好清单：电影 / 汽车 */
@@ -27,23 +27,21 @@ const favorites = [
   {
     title: 'Favorite movies',
     items: [
-      'F1',
-      'Home Alone',
-      'Mission Impossible Franchise',
-      'Rain Man',
-      'Top Gun Maverick',
       'The Shawshank Redemption',
+      'Black Hawk Down',
+      'Flipped',
+      'Transformers',
+      '君の名は',
+      'Interstellar',
     ],
   },
   {
     title: 'Favorite cars',
     items: [
-      'Nissan Skyline GT-R',
-      'Honda Civic Type-R',
-      'Audi R8',
-      'BMW M5',
-      'Xiaomi SU7',
-      'Mercedes-Benz S-Class',
+      'Cadillac CT5 Sport',
+      'Audi A5L Sportback',
+      'Porsche 911 GT3',
+      'McLaren P1 GTR',
     ],
   },
 ]
