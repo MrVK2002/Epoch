@@ -5,9 +5,13 @@
   @Date : 2026-12-30
 -->
 <script setup>
+import { onBeforeUnmount, ref } from 'vue'
 import MyStack from '../components/MyStack.vue'
 import SelectedWork from '../components/SelectedWork.vue'
 import Footer from '../components/Footer.vue'
+
+// 喜好清单数据（统一维护在 favorites.js）
+import { favorites } from '../favorites.js'
 
 /** About 页首屏大图（本地图片） */
 import aboutHero from '../assets/about/about-page.png'
@@ -22,29 +26,89 @@ const story = [
   "I'm Leo, a full-stack developer focused on tooling and industrial IoT. I enjoy exploring new technologies and turning complicated business requirements into systems that are genuinely practical, reliable, and pleasant to use.",
 ]
 
-/** 喜好清单：电影 / 汽车 */
-const favorites = [
-  {
-    title: 'Favorite movies',
-    items: [
-      'The Shawshank Redemption',
-      'Black Hawk Down',
-      'Flipped',
-      'Transformers',
-      '君の名は',
-      'Interstellar',
-    ],
-  },
-  {
-    title: 'Favorite cars',
-    items: [
-      'Cadillac CT5 Sport',
-      'Audi A5L Sportback',
-      'Porsche 911 GT3',
-      'McLaren P1 GTR',
-    ],
-  },
-]
+/** 缩略图高度（与样式中的宽度、宽高比保持一致），用于计算贴边时的位置限制 */
+const PREVIEW_HEIGHTS = { movie: 252, car: 160 }
+
+/** 阻尼跟随系数：值越大缩略图跟得越紧 */
+const FOLLOW_DAMPING = 12
+
+/** 当前跟随鼠标的缩略图信息（x/y 为渲染位置，通过阻尼逐步逼近鼠标位置） */
+const favPreview = ref(null)
+
+/** 缩略图的目标位置（即鼠标位置） */
+const previewTarget = { x: 0, y: 0 }
+
+let previewRafId = 0
+let previewLastTime = 0
+
+/** 根据鼠标位置计算缩略图目标坐标：垂直方向限制在视口内 */
+const getPreviewPosition = (event, variant) => {
+  const halfHeight = PREVIEW_HEIGHTS[variant] / 2
+  return {
+    x: event.clientX,
+    y: Math.min(
+      Math.max(event.clientY, halfHeight + 12),
+      window.innerHeight - halfHeight - 12
+    ),
+  }
+}
+
+/** 阻尼跟随动画：每帧按时间间隔将渲染位置向目标位置逼近 */
+const stepPreviewFollow = (now) => {
+  const preview = favPreview.value
+  if (!preview) return
+  const delta = previewLastTime ? Math.min((now - previewLastTime) / 1000, 0.05) : 0.016
+  previewLastTime = now
+  const progress = 1 - Math.exp(-FOLLOW_DAMPING * delta)
+  preview.x += (previewTarget.x - preview.x) * progress
+  preview.y += (previewTarget.y - preview.y) * progress
+  previewRafId = requestAnimationFrame(stepPreviewFollow)
+}
+
+/** 启动阻尼跟随动画 */
+const startPreviewFollow = () => {
+  cancelAnimationFrame(previewRafId)
+  previewLastTime = 0
+  previewRafId = requestAnimationFrame(stepPreviewFollow)
+}
+
+/** 停止阻尼跟随动画 */
+const stopPreviewFollow = () => {
+  cancelAnimationFrame(previewRafId)
+  previewRafId = 0
+  previewLastTime = 0
+}
+
+/** 鼠标进入清单行时显示对应的缩略图（初始位置直接落在目标点） */
+const onFavEnter = (item, group, event) => {
+  const position = getPreviewPosition(event, group.variant)
+  previewTarget.x = position.x
+  previewTarget.y = position.y
+  favPreview.value = {
+    image: item.image,
+    name: item.name,
+    variant: group.variant,
+    x: position.x,
+    y: position.y,
+  }
+  startPreviewFollow()
+}
+
+/** 鼠标移动时只更新目标位置，由阻尼动画负责平滑靠近 */
+const onFavMove = (event) => {
+  if (!favPreview.value) return
+  const { x, y } = getPreviewPosition(event, favPreview.value.variant)
+  previewTarget.x = x
+  previewTarget.y = y
+}
+
+/** 鼠标离开清单行时停止动画并隐藏缩略图 */
+const onFavLeave = () => {
+  stopPreviewFollow()
+  favPreview.value = null
+}
+
+onBeforeUnmount(stopPreviewFollow)
 
 /** 在建项目：复用作品卡片组件 */
 const buildingWorks = [
@@ -93,11 +157,18 @@ const buildingWorks = [
 
     <!-- 喜好清单 -->
     <section class="section about-page__favorites">
-      <div class="container about-page__favorites-inner">
+      <div class="container about-page__favorites-inner" @mouseleave="onFavLeave">
         <div v-for="group in favorites" :key="group.title" class="about-page__fav">
           <h2 class="section__title">{{ group.title }}</h2>
           <ul class="about-page__fav-list">
-            <li v-for="item in group.items" :key="item">{{ item }}</li>
+            <li
+              v-for="item in group.items"
+              :key="item.name"
+              @mouseenter="onFavEnter(item, group, $event)"
+              @mousemove="onFavMove"
+            >
+              {{ item.name }}
+            </li>
           </ul>
         </div>
       </div>
@@ -120,6 +191,22 @@ const buildingWorks = [
       <a href="mailto:hi@leo.me">hi@leo.me</a>
     </p>
   </Footer>
+
+  <!-- 悬停喜好清单时跟随鼠标的图片预览 -->
+  <Teleport to="body">
+    <Transition name="fav-preview">
+      <div
+        v-if="favPreview"
+        :key="favPreview.name"
+        class="fav-preview"
+        :class="`fav-preview--${favPreview.variant}`"
+        :style="{ left: `${favPreview.x}px`, top: `${favPreview.y}px` }"
+        aria-hidden="true"
+      >
+        <img :src="favPreview.image" :alt="favPreview.name" class="fav-preview__img" />
+      </div>
+    </Transition>
+  </Teleport>
 </template>
 
 <style scoped>
@@ -191,6 +278,8 @@ const buildingWorks = [
 .about-page__fav-list {
   display: flex;
   flex-direction: column;
+  /* 让每行宽度贴合文字，点状下划线长度与文字一致 */
+  align-items: flex-start;
 }
 
 .about-page__fav-list li {
@@ -198,12 +287,77 @@ const buildingWorks = [
   font-weight: 500;
   line-height: 1.8;
   color: var(--color-text-primary);
+  cursor: pointer;
+  /* 点状下划线样式 */
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: var(--color-border);
+  text-underline-offset: 4px;
+  /* 缩进与透明度过渡：先快后慢的减速曲线，避免回弹 */
+  transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity var(--transition-base), text-decoration-color 300ms ease;
+}
+
+/* 悬停某一行时，该行向右缩进且下划线颜色与文字一致 */
+.about-page__fav-list li:hover {
+  transform: translateX(10px);
+  text-decoration-color: var(--color-text-primary);
+}
+
+/* 悬停某一行时，同一清单中的其他行淡化 */
+.about-page__fav-list:hover li:not(:hover) {
+  opacity: 0.5;
 }
 
 .about-page__email {
   font-size: 1rem;
   font-weight: 500;
   color: var(--color-text-primary);
+}
+
+/* 跟随鼠标的图片预览：始终显示在鼠标右侧并垂直居中 */
+.fav-preview {
+  position: fixed;
+  z-index: 100;
+  pointer-events: none;
+  transform: translate(48px, -50%);
+}
+
+/* 电影封面：竖版海报比例 */
+.fav-preview--movie {
+  width: 168px;
+  aspect-ratio: 2 / 3;
+}
+
+/* 汽车照片：横版照片比例 */
+.fav-preview--car {
+  width: 256px;
+  aspect-ratio: 16 / 10;
+}
+
+.fav-preview__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 12px;
+  background: var(--color-surface-muted);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+}
+
+/* 出现 / 切换 / 消失过渡：淡入 + 去高斯模糊 + 轻微放大，先快后慢的减速曲线 */
+.fav-preview-enter-active,
+.fav-preview-leave-active {
+  transition: opacity 220ms ease, filter 260ms ease,
+    scale 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* 进入前与离开后：透明、高斯模糊并略微缩小 */
+.fav-preview-enter-from,
+.fav-preview-leave-to {
+  opacity: 0;
+  filter: blur(14px);
+  scale: 0.92;
 }
 
 .about-page__email a:hover {
