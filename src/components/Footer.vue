@@ -5,10 +5,40 @@
   @Date : 2026-12-26
 -->
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 /** 热力图每列天数（一周 7 天） */
 const DAYS = 7
+
+/** 铺开动画中相邻小方格的延迟步进（毫秒），按从左到右顺序依次递增 */
+const CELL_STAGGER_MS = 3
+
+/** 每个小方格的随机延迟抖动范围（毫秒），让铺开节奏不那么整齐 */
+const CELL_DELAY_JITTER_MS = 24
+
+/**
+ * 基于格子索引生成稳定的伪随机数（0~1），保证同一格子每次渲染的随机参数一致
+ */
+const pseudoRandom = (weekIndex, dayIndex) => {
+  const seed = Math.imul(weekIndex + 1, 374761393) ^ Math.imul(dayIndex + 1, 668265263)
+  let value = Math.imul(seed ^ (seed >>> 13), 1274126177)
+  value = (value ^ (value >>> 16)) >>> 0
+  return value / 4294967296
+}
+
+/** 生成每个小方格的随机入场参数（延迟抖动、偏移与旋转），避免铺开动画过于机械 */
+const getCellStyle = (cell, weekIndex, dayIndex) => {
+  const order = weekIndex * DAYS + dayIndex
+  const jitter = pseudoRandom(weekIndex, dayIndex)
+  const drift = pseudoRandom(weekIndex + 11, dayIndex + 7)
+  return {
+    backgroundColor: cell.color,
+    '--cell-delay': `${Math.round(order * CELL_STAGGER_MS + jitter * CELL_DELAY_JITTER_MS)}ms`,
+    '--cell-offset-x': `${((drift - 0.5) * 10).toFixed(1)}px`,
+    '--cell-offset-y': `${(4 + jitter * 6).toFixed(1)}px`,
+    '--cell-rotate': `${((drift - 0.5) * 18).toFixed(1)}deg`,
+  }
+}
 
 /** GitHub 用户名与贡献数据接口（公开接口，已开启 CORS） */
 const GITHUB_USERNAME = 'MrVK2002'
@@ -156,9 +186,39 @@ const patchTodayCount = async () => {
   }
 }
 
+/** 热力图容器引用与可见状态，用于滚动到视口时触发铺开动画 */
+const heatmapRef = ref(null)
+const isHeatmapVisible = ref(false)
+let heatmapObserver = null
+
+/** 监听热力图进入视口，首次可见时标记状态并停止监听 */
+const observeHeatmap = () => {
+  if (!('IntersectionObserver' in window)) {
+    isHeatmapVisible.value = true
+    return
+  }
+  heatmapObserver = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        isHeatmapVisible.value = true
+        heatmapObserver?.disconnect()
+        heatmapObserver = null
+      }
+    },
+    { threshold: 0.2 }
+  )
+  if (heatmapRef.value) heatmapObserver.observe(heatmapRef.value)
+}
+
 onMounted(async () => {
+  observeHeatmap()
   await loadContributions()
   await patchTodayCount()
+})
+
+onBeforeUnmount(() => {
+  heatmapObserver?.disconnect()
+  heatmapObserver = null
 })
 
 /** 当前悬浮的格子信息，用于气泡定位 */
@@ -183,18 +243,22 @@ const onCellLeave = () => {
 
 <template>
   <footer class="footer">
-    <!-- GitHub 风格贡献热力图 -->
-    <div class="footer__heatmap">
+    <!-- GitHub 风格贡献热力图（滚动进入视口时从左到右依次铺开） -->
+    <div
+      ref="heatmapRef"
+      class="footer__heatmap"
+      :class="{ 'footer__heatmap--visible': isHeatmapVisible }"
+    >
       <div
-        v-for="week in cells"
+        v-for="(week, weekIndex) in cells"
         :key="`week-${week[0].week}`"
         class="footer__week"
       >
         <span
-          v-for="cell in week"
+          v-for="(cell, dayIndex) in week"
           :key="`cell-${cell.week}-${cell.day}`"
           class="footer__cell"
-          :style="{ backgroundColor: cell.color }"
+          :style="getCellStyle(cell, weekIndex, dayIndex)"
           @mouseenter="onCellEnter(cell, $event)"
           @mouseleave="onCellLeave"
         />
@@ -254,6 +318,29 @@ const onCellLeave = () => {
   flex-shrink: 0;
   cursor: pointer;
   transition: transform 150ms ease;
+}
+
+/* 进入视口前先隐藏，避免动画触发前闪现 */
+.footer__heatmap:not(.footer__heatmap--visible) .footer__cell {
+  opacity: 0;
+}
+
+/* 进入视口后每个小方格按顺序从左到右依次铺开 */
+.footer__heatmap--visible .footer__cell {
+  animation: cell-tile-in 500ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: var(--cell-delay, 0ms);
+}
+
+@keyframes cell-tile-in {
+  from {
+    opacity: 0;
+    transform: translate(var(--cell-offset-x, 0), var(--cell-offset-y, 5px))
+      rotate(var(--cell-rotate, 0deg)) scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
 }
 
 .footer__cell:hover {
@@ -325,6 +412,17 @@ const onCellLeave = () => {
   .footer__week,
   .footer__heatmap {
     gap: 2px;
+  }
+}
+
+/* 系统开启减弱动效时直接显示热力图，不播放铺开动画 */
+@media (prefers-reduced-motion: reduce) {
+  .footer__heatmap:not(.footer__heatmap--visible) .footer__cell {
+    opacity: 1;
+  }
+
+  .footer__heatmap--visible .footer__cell {
+    animation: none;
   }
 }
 </style>
