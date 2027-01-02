@@ -107,8 +107,8 @@ const onTipLeave = () => {
 
 			<!-- 右侧操作区 -->
 			<div class="navbar__actions">
-				<button class="navbar__icon-btn" aria-label="切换主题" @click="isDark = !isDark"
-					@mouseenter="onTipEnter('切换主题', $event)" @mouseleave="onTipLeave">
+				<button class="navbar__icon-btn" aria-label="Toggle theme" @click="isDark = !isDark"
+					@mouseenter="onTipEnter('Toggle theme', $event)" @mouseleave="onTipLeave">
 					<MorphIcon class="navbar__icon" :icon="isDark ? moonIcon : sunIcon" :size="22" :stroke-width="1.8" />
 				</button>
 
